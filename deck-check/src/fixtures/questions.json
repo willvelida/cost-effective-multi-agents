@@ -1,0 +1,22 @@
+{
+  "_note": "Weighted the way the docs describe real agent traffic: roughly half is simple lookup.",
+  "questions": [
+    { "id": "Q01", "role": "spec", "listing_id": "L01", "text": "What width is this deck?" },
+    { "id": "Q02", "role": "spec", "listing_id": "L03", "text": "how long is it" },
+    { "id": "Q03", "role": "spec", "listing_id": "L05", "text": "What is the wheelbase on this one?" },
+    { "id": "Q04", "role": "spec", "listing_id": "L02", "text": "whats the width" },
+    { "id": "Q05", "role": "spec", "listing_id": "L06", "text": "How long is this deck?" },
+    { "id": "Q06", "role": "spec", "listing_id": "L04", "text": "what width" },
+    { "id": "Q07", "role": "spec", "listing_id": "L01", "text": "What is the wheelbase?" },
+    { "id": "Q08", "role": "spec", "listing_id": "L03", "text": "how wide is this" },
+
+    { "id": "Q09", "role": "price", "listing_id": "L01", "text": "Is $140 fair for this?" },
+    { "id": "Q10", "role": "price", "listing_id": "L02", "text": "is 70 a good price or am i getting done" },
+    { "id": "Q11", "role": "price", "listing_id": "L03", "text": "Would you pay $150 for this one?" },
+    { "id": "Q12", "role": "price", "listing_id": "L05", "text": "what do you reckon its actually worth" },
+
+    { "id": "Q13", "role": "scam", "listing_id": "L04", "text": "Is this listing dodgy?" },
+    { "id": "Q14", "role": "scam", "listing_id": "L06", "text": "does this seem legit to you" },
+    { "id": "Q15", "role": "scam", "listing_id": "L01", "text": "anything i should worry about with this seller" }
+  ]
+}

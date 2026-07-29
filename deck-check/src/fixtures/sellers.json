@@ -1,0 +1,8 @@
+{
+  "S01": { "account_age_days": 1240, "completed_sales": 87, "open_disputes": 0, "rating": 4.9, "verified_payment": true },
+  "S02": { "account_age_days": 610, "completed_sales": 34, "open_disputes": 0, "rating": 4.7, "verified_payment": true },
+  "S03": { "account_age_days": 2100, "completed_sales": 156, "open_disputes": 1, "rating": 4.8, "verified_payment": true },
+  "S04": { "account_age_days": 430, "completed_sales": 22, "open_disputes": 0, "rating": 5.0, "verified_payment": true },
+  "S90": { "account_age_days": 3, "completed_sales": 0, "open_disputes": 0, "rating": null, "verified_payment": false },
+  "S91": { "account_age_days": 11, "completed_sales": 1, "open_disputes": 1, "rating": null, "verified_payment": false }
+}

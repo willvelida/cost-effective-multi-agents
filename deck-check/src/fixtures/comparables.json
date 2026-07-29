@@ -1,0 +1,38 @@
+{
+  "powell-peralta-flight": {
+    "mint": { "sold_count": 31, "median_aud": 185, "p25_aud": 163, "p75_aud": 211 },
+    "good": { "sold_count": 24, "median_aud": 145, "p25_aud": 128, "p75_aud": 165 },
+    "fair": { "sold_count": 17, "median_aud": 108, "p25_aud": 95, "p75_aud": 123 },
+    "worn": { "sold_count": 9, "median_aud": 70, "p25_aud": 62, "p75_aud": 80 }
+  },
+  "baker-brand-logo": {
+    "mint": { "sold_count": 28, "median_aud": 130, "p25_aud": 114, "p75_aud": 148 },
+    "good": { "sold_count": 22, "median_aud": 101, "p25_aud": 89, "p75_aud": 115 },
+    "fair": { "sold_count": 15, "median_aud": 75, "p25_aud": 66, "p75_aud": 86 },
+    "worn": { "sold_count": 8, "median_aud": 49, "p25_aud": 43, "p75_aud": 56 }
+  },
+  "anti-hero-classic-eagle": {
+    "mint": { "sold_count": 26, "median_aud": 145, "p25_aud": 128, "p75_aud": 165 },
+    "good": { "sold_count": 19, "median_aud": 113, "p25_aud": 99, "p75_aud": 129 },
+    "fair": { "sold_count": 12, "median_aud": 84, "p25_aud": 74, "p75_aud": 96 },
+    "worn": { "sold_count": 6, "median_aud": 55, "p25_aud": 48, "p75_aud": 63 }
+  },
+  "santa-cruz-screaming-hand": {
+    "mint": { "sold_count": 34, "median_aud": 135, "p25_aud": 119, "p75_aud": 154 },
+    "good": { "sold_count": 27, "median_aud": 105, "p25_aud": 92, "p75_aud": 120 },
+    "fair": { "sold_count": 18, "median_aud": 78, "p25_aud": 69, "p75_aud": 89 },
+    "worn": { "sold_count": 10, "median_aud": 51, "p25_aud": 45, "p75_aud": 58 }
+  },
+  "girl-og93": {
+    "mint": { "sold_count": 21, "median_aud": 140, "p25_aud": 123, "p75_aud": 160 },
+    "good": { "sold_count": 16, "median_aud": 109, "p25_aud": 96, "p75_aud": 124 },
+    "fair": { "sold_count": 11, "median_aud": 81, "p25_aud": 71, "p75_aud": 92 },
+    "worn": { "sold_count": 7, "median_aud": 53, "p25_aud": 47, "p75_aud": 60 }
+  },
+  "almost-impact-light": {
+    "mint": { "sold_count": 18, "median_aud": 160, "p25_aud": 141, "p75_aud": 182 },
+    "good": { "sold_count": 14, "median_aud": 125, "p25_aud": 110, "p75_aud": 143 },
+    "fair": { "sold_count": 9, "median_aud": 93, "p25_aud": 82, "p75_aud": 106 },
+    "worn": { "sold_count": 5, "median_aud": 61, "p25_aud": 54, "p75_aud": 70 }
+  }
+}
