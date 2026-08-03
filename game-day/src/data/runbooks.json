@@ -1,0 +1,80 @@
+{
+  "runbooks": {
+    "RB-014": {
+      "title": "Downstream connection pool exhaustion",
+      "symptoms": [
+        "pool saturated",
+        "pool acquire timed out",
+        "waiters climbing",
+        "latency step change with flat request volume",
+        "upstream timeout"
+      ],
+      "severity": "sev2",
+      "steps": [
+        "Confirm pool.max against the value in the previous release.",
+        "Raise pool.max back to the prior size and redeploy, or roll back the release that changed it.",
+        "Watch pool_wait_ms return under 50ms before closing.",
+        "Add a deploy-time assertion on pool.max so a template default cannot lower it again."
+      ]
+    },
+    "RB-021": {
+      "title": "Traffic surge saturating a service",
+      "symptoms": [
+        "latency climbing with request volume climbing",
+        "CPU saturation",
+        "queue depth growing",
+        "no recent deploy"
+      ],
+      "severity": "sev2",
+      "steps": [
+        "Confirm requests_per_min is genuinely above baseline, not flat.",
+        "Scale out the affected service.",
+        "Shed non-essential traffic at the edge if scaling is too slow.",
+        "Review autoscale thresholds afterwards."
+      ]
+    },
+    "RB-033": {
+      "title": "Bad release causing elevated error rate",
+      "symptoms": [
+        "error rate step change immediately after a deploy",
+        "new exception signature in logs",
+        "latency unchanged"
+      ],
+      "severity": "sev1",
+      "steps": [
+        "Identify the release and its change window.",
+        "Roll back to the previous release.",
+        "Confirm the error rate returns to baseline.",
+        "Open a defect against the change before rolling forward."
+      ]
+    },
+    "RB-047": {
+      "title": "Cache stampede after eviction",
+      "symptoms": [
+        "cache hit rate collapse",
+        "backend request volume spike",
+        "latency spike that recovers on its own"
+      ],
+      "severity": "sev3",
+      "steps": [
+        "Check cache hit rate against baseline.",
+        "Enable request coalescing for the hot key.",
+        "Stagger TTLs so keys do not expire together."
+      ]
+    },
+    "RB-052": {
+      "title": "Identity provider throttling",
+      "symptoms": [
+        "401 or 429 from the identity provider",
+        "token issuance latency spike",
+        "failures spread across unrelated services"
+      ],
+      "severity": "sev1",
+      "steps": [
+        "Confirm the failures cluster on token issuance rather than one caller.",
+        "Fall back to cached tokens and extend their lifetime.",
+        "Raise the throttling limit with the platform team."
+      ]
+    }
+  }
+}

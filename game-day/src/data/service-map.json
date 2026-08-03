@@ -1,0 +1,82 @@
+{
+  "scenario": "checkout latency spike",
+  "window": "2026-08-03T09:00:00Z to 2026-08-03T10:00:00Z, five minute buckets",
+  "services": {
+    "checkout-api": {
+      "owner": "team-storefront",
+      "depends_on": ["cart-service", "payments-gateway"],
+      "recent_changes": [
+        {
+          "at": "2026-08-03T09:22:00Z",
+          "change": "no deploys in the last 7 days"
+        }
+      ],
+      "logs": [
+        { "at": "2026-08-03T09:05:00Z", "level": "INFO", "message": "checkout completed order=8842 duration_ms=310" },
+        { "at": "2026-08-03T09:24:00Z", "level": "WARN", "message": "downstream call slow dependency=payments-gateway duration_ms=4180" },
+        { "at": "2026-08-03T09:26:00Z", "level": "WARN", "message": "downstream call slow dependency=payments-gateway duration_ms=6902" },
+        { "at": "2026-08-03T09:31:00Z", "level": "ERROR", "message": "upstream timeout dependency=payments-gateway after 8000ms order=8871" },
+        { "at": "2026-08-03T09:33:00Z", "level": "ERROR", "message": "upstream timeout dependency=payments-gateway after 8000ms order=8879" },
+        { "at": "2026-08-03T09:41:00Z", "level": "ERROR", "message": "circuit breaker opened dependency=payments-gateway failures=23" },
+        { "at": "2026-08-03T09:44:00Z", "level": "INFO", "message": "cart-service responded normally duration_ms=42" }
+      ],
+      "metrics": {
+        "latency_p99_ms": [340, 355, 331, 348, 362, 1890, 4120, 6980, 7450, 7810, 7620, 7900],
+        "error_rate_pct": [0.2, 0.1, 0.3, 0.2, 0.2, 1.1, 4.8, 11.2, 14.6, 15.1, 14.9, 15.4],
+        "requests_per_min": [1240, 1265, 1210, 1288, 1301, 1276, 1194, 1102, 1044, 1011, 998, 1005]
+      }
+    },
+    "payments-gateway": {
+      "owner": "team-payments",
+      "depends_on": ["identity-provider"],
+      "recent_changes": [
+        {
+          "at": "2026-08-03T09:20:00Z",
+          "change": "deploy v4.11.0: connection pool max size lowered from 200 to 20 by a config template default"
+        }
+      ],
+      "logs": [
+        { "at": "2026-08-03T09:20:00Z", "level": "INFO", "message": "starting v4.11.0 pool.max=20 pool.timeout_ms=8000" },
+        { "at": "2026-08-03T09:23:00Z", "level": "WARN", "message": "connection pool saturated in_use=20 max=20 waiters=14" },
+        { "at": "2026-08-03T09:27:00Z", "level": "WARN", "message": "connection pool saturated in_use=20 max=20 waiters=61" },
+        { "at": "2026-08-03T09:30:00Z", "level": "ERROR", "message": "pool acquire timed out after 8000ms waiters=88" },
+        { "at": "2026-08-03T09:38:00Z", "level": "ERROR", "message": "pool acquire timed out after 8000ms waiters=112" },
+        { "at": "2026-08-03T09:47:00Z", "level": "INFO", "message": "identity-provider token cache hit rate 0.98, no upstream pressure" }
+      ],
+      "metrics": {
+        "latency_p99_ms": [88, 91, 85, 90, 94, 1620, 3980, 6740, 7210, 7580, 7390, 7660],
+        "error_rate_pct": [0.0, 0.1, 0.0, 0.1, 0.0, 0.9, 5.2, 12.8, 16.4, 17.0, 16.6, 17.2],
+        "pool_wait_ms": [2, 3, 2, 2, 3, 890, 3100, 6200, 6900, 7300, 7100, 7400],
+        "requests_per_min": [2480, 2510, 2455, 2533, 2570, 2544, 2380, 2210, 2090, 2030, 1998, 2011]
+      }
+    },
+    "cart-service": {
+      "owner": "team-storefront",
+      "depends_on": [],
+      "recent_changes": [],
+      "logs": [
+        { "at": "2026-08-03T09:15:00Z", "level": "INFO", "message": "cache warm, hit rate 0.94" },
+        { "at": "2026-08-03T09:35:00Z", "level": "INFO", "message": "cache warm, hit rate 0.93" }
+      ],
+      "metrics": {
+        "latency_p99_ms": [44, 41, 46, 43, 45, 42, 47, 44, 43, 46, 45, 44],
+        "error_rate_pct": [0.1, 0.0, 0.1, 0.1, 0.0, 0.1, 0.1, 0.0, 0.1, 0.1, 0.0, 0.1],
+        "requests_per_min": [1240, 1265, 1210, 1288, 1301, 1276, 1194, 1102, 1044, 1011, 998, 1005]
+      }
+    },
+    "identity-provider": {
+      "owner": "team-platform",
+      "depends_on": [],
+      "recent_changes": [],
+      "logs": [
+        { "at": "2026-08-03T09:10:00Z", "level": "INFO", "message": "token issuance nominal" },
+        { "at": "2026-08-03T09:40:00Z", "level": "INFO", "message": "token issuance nominal" }
+      ],
+      "metrics": {
+        "latency_p99_ms": [62, 58, 65, 61, 63, 60, 64, 59, 62, 61, 63, 60],
+        "error_rate_pct": [0.0, 0.0, 0.1, 0.0, 0.0, 0.0, 0.1, 0.0, 0.0, 0.0, 0.1, 0.0],
+        "requests_per_min": [3120, 3180, 3095, 3210, 3244, 3198, 3050, 2940, 2880, 2830, 2810, 2825]
+      }
+    }
+  }
+}

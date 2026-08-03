@@ -1,0 +1,313 @@
+// Anomaly detection over game-day drill telemetry.
+//
+// Run these against the Log Analytics workspace behind the Application Insights resource
+// (log-game-day-crew). The crew is a console app, so:
+//   AppRequests      the game_day_drill root span, one row per drill
+//   AppDependencies  invoke_agent, chat, execute_tool, agent_to_agent_interaction
+//   AppMetrics       gen_ai.client.token.usage, gen_ai.client.operation.duration,
+//                    agent_framework.function.invocation.duration, game_day.*
+//
+// Drill identity rides in as baggage and lands in Properties on every row, so
+// Properties["drill.id"] and Properties["drill.mode"] work in all three tables.
+//
+// Run the numbered queries one at a time. Each declares its own `let` bindings, so
+// selecting the whole file at once will not work.
+//
+// ---------------------------------------------------------------------------
+// Two properties of this data decide whether any of the queries below work.
+//
+// Drills are sparse and irregular. They get launched by hand, so most time buckets are
+// empty. `make-series ... default=0` fills those with real zeros, the baseline collapses
+// toward zero, and nothing is ever far enough from it to flag. Use `default=real(null)`
+// with `series_fill_linear()` so gaps get interpolated instead of counted as quiet periods.
+//
+// Anomalies have to be rare. `series_decompose_anomalies()` splits a series into baseline
+// plus residual, so whatever makes up a large share of the data becomes the baseline.
+// Measured on this sample: a run of 9 clean and 7 rogue drills flagged almost nothing,
+// because at that ratio the rogue drills are the trend. Ten or more clean drills before
+// the rogue ones is what makes it work, which is what `--batch 12` then `--batch 2 --rogue`
+// is for.
+// ---------------------------------------------------------------------------
+
+
+// ---------------------------------------------------------------------------
+// 0. Orientation. One drill, whole tree, in the order it happened.
+// ---------------------------------------------------------------------------
+AppDependencies
+| where TimeGenerated > ago(4h)
+| extend drillId = tostring(Properties["drill.id"])
+| where drillId == "<paste a drill id from the console>"
+| project TimeGenerated, Name, DurationMs, Id, ParentId,
+          agent = tostring(Properties["gen_ai.agent.name"])
+| order by TimeGenerated asc
+
+
+// ---------------------------------------------------------------------------
+// 1. Every drill, and what it cost. Start here before decomposing anything: if the modes
+//    are not roughly ten clean to one rogue, query 3 will find nothing and be right to.
+// ---------------------------------------------------------------------------
+AppRequests
+| where TimeGenerated > ago(4h)
+| where Name == "game_day_drill"
+| extend drillId = tostring(Properties["drill.id"]),
+         mode = tostring(Properties["drill.mode"]),
+         severity = tostring(Properties["game_day.severity"]),
+         model = tostring(Properties["game_day.routed_model"]),
+         toolCalls = toint(Properties["game_day.tool_calls"])
+| project TimeGenerated, drillId, mode, severity, model,
+          seconds = round(DurationMs / 1000, 1), toolCalls
+| order by TimeGenerated asc
+
+
+// demo: make-series over agent telemetry
+// ---------------------------------------------------------------------------
+// 2. Turn one row per drill into an evenly spaced series. Every query below depends on
+//    this step, and the two lines that matter are `default=real(null)` and
+//    `series_fill_linear`. Swap in `default=0` and watch the baseline fall through the floor.
+// ---------------------------------------------------------------------------
+let window = 4h;
+let bucket = 1m;
+AppRequests
+| where TimeGenerated > ago(window)
+| where Name == "game_day_drill"
+| extend toolCalls = toint(Properties["game_day.tool_calls"])
+| make-series calls = avg(toolCalls) default = real(null)
+    on TimeGenerated from ago(window) to now() step bucket
+| extend calls = series_fill_linear(calls)
+| render timechart
+// end demo
+
+
+// demo: series_decompose_anomalies on token usage and latency
+// ---------------------------------------------------------------------------
+// 3a. Tool-call volume per drill. A crew that starts retrying does the same work several
+//     times over, and this is the signal that moves first.
+// ---------------------------------------------------------------------------
+let window = 4h;
+let bucket = 1m;
+AppRequests
+| where TimeGenerated > ago(window)
+| where Name == "game_day_drill"
+| extend toolCalls = toint(Properties["game_day.tool_calls"])
+| make-series calls = avg(toolCalls) default = real(null)
+    on TimeGenerated from ago(window) to now() step bucket
+| extend calls = series_fill_linear(calls)
+| extend (ad_flag, ad_score, baseline) = series_decompose_anomalies(calls, 1.5, 0, 'linefit')
+| render anomalychart with(anomalycolumns = ad_flag)
+
+// ---------------------------------------------------------------------------
+// 3b. The same decomposition expanded back to rows, so you can read the flagged drills
+//     instead of squinting at a chart. ad_flag is 1 for a spike and -1 for a dip.
+//
+//     Be ready for this to return nothing. On a run of 12 clean drills followed by 2 rogue
+//     ones, where the rogue drills made 26 and 17 tool calls against a clean median of 10,
+//     it flagged neither. Section 4b caught both. Read section 4 before concluding the
+//     drills were fine.
+// ---------------------------------------------------------------------------
+let window = 4h;
+let bucket = 1m;
+AppRequests
+| where TimeGenerated > ago(window)
+| where Name == "game_day_drill"
+| extend toolCalls = toint(Properties["game_day.tool_calls"])
+| make-series calls = avg(toolCalls) default = real(null)
+    on TimeGenerated from ago(window) to now() step bucket
+| extend calls = series_fill_linear(calls)
+| extend (ad_flag, ad_score, baseline) = series_decompose_anomalies(calls, 1.5, 0, 'linefit')
+| mv-expand TimeGenerated to typeof(datetime),
+            calls to typeof(real),
+            ad_flag to typeof(int),
+            ad_score to typeof(real),
+            baseline to typeof(real)
+| where ad_flag != 0
+| project TimeGenerated, calls = round(calls, 1), baseline = round(baseline, 1),
+          ad_score = round(ad_score, 2), ad_flag
+| order by TimeGenerated asc
+
+// ---------------------------------------------------------------------------
+// 3c. Drill latency, off the same root span. Retries cost wall clock as well as calls, so
+//     this should flag the same drills as 3b. When it does not, the two signals
+//     disagreeing is itself worth knowing.
+// ---------------------------------------------------------------------------
+let window = 4h;
+let bucket = 1m;
+AppRequests
+| where TimeGenerated > ago(window)
+| where Name == "game_day_drill"
+| make-series seconds = avg(DurationMs / 1000.0) default = real(null)
+    on TimeGenerated from ago(window) to now() step bucket
+| extend seconds = series_fill_linear(seconds)
+| extend (ad_flag, ad_score, baseline) = series_decompose_anomalies(seconds, 1.5, 0, 'linefit')
+| mv-expand TimeGenerated to typeof(datetime),
+            seconds to typeof(real),
+            ad_flag to typeof(int),
+            ad_score to typeof(real)
+| where ad_flag != 0
+| project TimeGenerated, seconds = round(seconds, 1), ad_score = round(ad_score, 2), ad_flag
+| order by TimeGenerated asc
+
+// ---------------------------------------------------------------------------
+// 3d. Token usage, straight off the metric the framework emits for free. Same shape,
+//     different source: AppMetrics rather than AppRequests. Sum the histogram, and apply
+//     the same null-and-fill treatment because the drills are just as sparse here.
+// ---------------------------------------------------------------------------
+let window = 4h;
+let bucket = 1m;
+AppMetrics
+| where TimeGenerated > ago(window)
+| where Name == "gen_ai.client.token.usage"
+| make-series tokens = sum(Sum) default = real(null)
+    on TimeGenerated from ago(window) to now() step bucket
+| extend tokens = series_fill_linear(tokens)
+| extend (ad_flag, ad_score, baseline) = series_decompose_anomalies(tokens, 1.5, 0, 'linefit')
+| render anomalychart with(anomalycolumns = ad_flag)
+// end demo
+
+
+// demo: tuning thresholds and seasonality
+// ---------------------------------------------------------------------------
+// 4. Four knobs, and on a demo-sized run they matter more than the technique does. The
+//    numbers below are from a run of 12 clean drills followed by 2 rogue ones, where the
+//    rogue drills made 26 and 17 tool calls against a clean median of 10. Section 3 flagged
+//    neither of them, at any setting tried.
+//
+//    Seasonality (default -1) autodetects a repeating cycle. Drills get run by hand in
+//    bursts, so there is no daily rhythm to find and autodetect will invent one out of the
+//    gaps between batches. Pass 0.
+//
+//    Trend ('linefit' or 'avg'). With the rogue drills at the end of the window, linefit
+//    fits a rising line straight through them and the residual all but disappears. Neither
+//    linefit nor avg flagged them.
+//
+//    Threshold (default 1.5). Dropping to 1.2 on an earlier run turned one flagged drill
+//    into two, and the second was a clean drill flagged as a dip.
+//
+//    series_fill_linear fills edges by default, and that one is worth knowing about even
+//    though fixing it was not enough on its own. The rogue drill was the last event in the
+//    window, so its value got carried forward into every remaining bucket: one drill became
+//    five identical points, a quarter of the series, and the decomposition treated it as the
+//    level rather than a spike. Pass `false` as the third argument to leave the edges alone.
+//
+// Run this beside 3b and compare.
+// ---------------------------------------------------------------------------
+let window = 4h;
+let bucket = 1m;
+let sensitivity = 1.2;   // was 1.5
+let seasonality = -1;    // was 0, autodetect back on
+AppRequests
+| where TimeGenerated > ago(window)
+| where Name == "game_day_drill"
+| extend toolCalls = toint(Properties["game_day.tool_calls"])
+| make-series calls = avg(toolCalls) default = real(null)
+    on TimeGenerated from ago(window) to now() step bucket
+| extend calls = series_fill_linear(calls, double(null), false)
+| extend (ad_flag, ad_score, baseline) =
+        series_decompose_anomalies(calls, sensitivity, seasonality, 'linefit')
+| mv-expand TimeGenerated to typeof(datetime),
+            calls to typeof(real),
+            ad_flag to typeof(int),
+            ad_score to typeof(real)
+| where ad_flag != 0
+| project TimeGenerated, calls = round(calls, 1), ad_score = round(ad_score, 2), ad_flag
+| order by TimeGenerated asc
+// end demo
+
+
+// ---------------------------------------------------------------------------
+// 4b. The one that works at demo scale.
+//
+//     Everything above forces irregular, hand-launched drills onto a fixed time axis, and
+//     that is where the trouble comes from: empty buckets, edge fill, and an anomaly that
+//     lands at the end of the window. But a drill is already the natural unit. Comparing
+//     drills to each other needs no series at all.
+//
+//     This is a modified z-score: distance from the median, scaled by the median absolute
+//     deviation. Median and MAD are both robust, so a couple of rogue drills cannot drag
+//     the baseline up to meet themselves, which is exactly the failure mode in section 3.
+//     The usual cutoff is 3.5.
+//
+//     On the 12-clean-then-2-rogue run: every clean drill scored between -0.67 and +1.35,
+//     and the two rogue drills scored 4.72 and 10.79. Both flagged, nothing else touched.
+//     Reach for section 3 when drills run continuously and densely enough to be a real time
+//     series. Until then, use this.
+// ---------------------------------------------------------------------------
+let window = 4h;
+let drills =
+    AppRequests
+    | where TimeGenerated > ago(window)
+    | where Name == "game_day_drill"
+    | extend mode = tostring(Properties["drill.mode"]),
+             drillId = tostring(Properties["drill.id"]),
+             toolCalls = toint(Properties["game_day.tool_calls"]);
+let med = toscalar(drills | summarize percentile(toolCalls, 50));
+let mad = toscalar(drills | summarize percentile(abs(toolCalls - med), 50));
+drills
+| extend z = iff(mad == 0, 0.0, 0.6745 * (toolCalls - med) / mad)
+| project TimeGenerated, drillId, mode, toolCalls, median = med,
+          z = round(z, 2), outlier = abs(z) > 3.5
+| order by TimeGenerated asc
+
+
+
+// ---------------------------------------------------------------------------
+// 5. Alert rule body. Returns rows only when a recent bucket is a spike, so a scheduled
+//    query rule set to "results count greater than 0" fires on it. Run it every 5 minutes
+//    over a 4 hour lookback, which keeps enough clean drills in the window to be a baseline.
+// ---------------------------------------------------------------------------
+let window = 4h;
+let bucket = 1m;
+AppRequests
+| where TimeGenerated > ago(window)
+| where Name == "game_day_drill"
+| extend toolCalls = toint(Properties["game_day.tool_calls"])
+| make-series calls = avg(toolCalls) default = real(null)
+    on TimeGenerated from ago(window) to now() step bucket
+| extend calls = series_fill_linear(calls)
+| extend (ad_flag, ad_score, baseline) = series_decompose_anomalies(calls, 1.5, 0, 'linefit')
+| mv-expand TimeGenerated to typeof(datetime),
+            calls to typeof(real),
+            ad_flag to typeof(int),
+            ad_score to typeof(real)
+| where TimeGenerated >= ago(10m)
+| where ad_flag == 1
+| project TimeGenerated, calls = round(calls, 1), ad_score = round(ad_score, 2)
+
+
+// ---------------------------------------------------------------------------
+// 6. Once a bucket is flagged, this is the query that says which drill did it, and it
+//    works at any scale because it decomposes nothing. Rogue drills show a much higher
+//    execute_tool count than clean ones, nearly all of it on query_logs.
+// ---------------------------------------------------------------------------
+AppDependencies
+| where TimeGenerated > ago(4h)
+| where Name startswith "execute_tool"
+| extend drillId = tostring(Properties["drill.id"]),
+         mode = tostring(Properties["drill.mode"])
+| where isnotempty(drillId)
+// tobool, not tostring == "true": the attribute serialises as "True" and the string compare fails.
+| summarize toolCalls = count(),
+            throttles = countif(tobool(Properties["game_day.tool.throttled"])),
+            totalSeconds = round(sum(DurationMs) / 1000, 1)
+            by drillId, mode
+| order by toolCalls desc
+
+
+// ---------------------------------------------------------------------------
+// 7. Which model the router picked. Agent Framework records gen_ai.request.model, which is
+//    the deployment name and so always reads "model-router", and it does not emit
+//    gen_ai.response.model on this path at all. The sample digs the real model out of the
+//    raw response and sets it as game_day.routed_model, which is the only reason this
+//    column exists. Worth checking before concluding a token spike is behavioural, because
+//    it may just be that the router moved to a more expensive model.
+// ---------------------------------------------------------------------------
+AppRequests
+| where TimeGenerated > ago(4h)
+| where Name == "game_day_drill"
+| extend model = tostring(Properties["game_day.routed_model"]),
+         mode = tostring(Properties["drill.mode"]),
+         toolCalls = toint(Properties["game_day.tool_calls"])
+| summarize drills = count(),
+            avgToolCalls = round(avg(toolCalls), 1),
+            avgSeconds = round(avg(DurationMs) / 1000, 1)
+            by model, mode
+| order by drills desc

@@ -1,0 +1,109 @@
+<mxfile host="65bd71144e">
+    <diagram name="Deck Check routing" id="routing-concept">
+        <mxGraphModel dx="1094" dy="825" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="900" math="0" shadow="0">
+            <root>
+                <mxCell id="0"/>
+                <mxCell id="1" parent="0"/>
+                <mxCell id="title" value="Deck Check: two levels of routing" style="text;html=1;align=left;fontSize=22;fontStyle=1;" parent="1" vertex="1">
+                    <mxGeometry x="50" y="40" width="620" height="35" as="geometry"/>
+                </mxCell>
+                <mxCell id="domainHeading" value="1. Your code picks the agent" style="text;html=1;align=left;fontSize=17;fontStyle=1;fontColor=#666666;" parent="1" vertex="1">
+                    <mxGeometry x="50" y="115" width="430" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="modelHeading" value="2. Model Router picks the model for each request" style="text;html=1;align=left;fontSize=17;fontStyle=1;fontColor=#666666;" parent="1" vertex="1">
+                    <mxGeometry x="850" y="115" width="650" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="divider" value="" style="shape=line;html=1;strokeColor=#d9d9d9;strokeWidth=2;dashed=1;" parent="1" vertex="1">
+                    <mxGeometry x="800" y="105" width="10" height="690" as="geometry"/>
+                </mxCell>
+                <mxCell id="buyer" value="Buyer&#xa;question" style="ellipse;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=14;" parent="1" vertex="1">
+                    <mxGeometry x="50" y="410" width="170" height="90" as="geometry"/>
+                </mxCell>
+                <mxCell id="triage" value="Triage agent&#xa;domain routing&#xa;returns spec / price / scam" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=14;" parent="1" vertex="1">
+                    <mxGeometry x="300" y="395" width="220" height="120" as="geometry"/>
+                </mxCell>
+                <mxCell id="spec" value="Spec agent&#xa;reads listing facts" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=14;" parent="1" vertex="1">
+                    <mxGeometry x="610" y="215" width="160" height="80" as="geometry"/>
+                </mxCell>
+                <mxCell id="price" value="Price agent&#xa;judges fair value" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=14;" parent="1" vertex="1">
+                    <mxGeometry x="610" y="415" width="160" height="80" as="geometry"/>
+                </mxCell>
+                <mxCell id="scam" value="Scam agent&#xa;assesses seller risk" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=14;" parent="1" vertex="1">
+                    <mxGeometry x="610" y="615" width="160" height="80" as="geometry"/>
+                </mxCell>
+                <mxCell id="domainNote" value="Agent selection is domain logic.&#xa;It remains your responsibility." style="text;html=1;align=left;fontSize=13;fontColor=#666666;" parent="1" vertex="1">
+                    <mxGeometry x="300" y="730" width="430" height="50" as="geometry"/>
+                </mxCell>
+                <mxCell id="efficientAgents" value="Triage + Spec&#xa;high volume / low stakes" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=13;" parent="1" vertex="1">
+                    <mxGeometry x="850" y="215" width="180" height="80" as="geometry"/>
+                </mxCell>
+                <mxCell id="priceRequest" value="Price agent&#xa;tool call + judgment" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=13;" parent="1" vertex="1">
+                    <mxGeometry x="850" y="415" width="180" height="80" as="geometry"/>
+                </mxCell>
+                <mxCell id="scamRequest" value="Scam agent&#xa;high-stakes decision" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=13;" parent="1" vertex="1">
+                    <mxGeometry x="850" y="615" width="180" height="80" as="geometry"/>
+                </mxCell>
+                <mxCell id="efficientRouter" value="router-efficient&#xa;Cost mode" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=14;" parent="1" vertex="1">
+                    <mxGeometry x="1100" y="215" width="180" height="80" as="geometry"/>
+                </mxCell>
+                <mxCell id="balancedRouter" value="router-balanced&#xa;Balanced mode" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=14;" parent="1" vertex="1">
+                    <mxGeometry x="1100" y="415" width="180" height="80" as="geometry"/>
+                </mxCell>
+                <mxCell id="frontierRouter" value="router-frontier&#xa;Quality mode" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=14;" parent="1" vertex="1">
+                    <mxGeometry x="1100" y="615" width="180" height="80" as="geometry"/>
+                </mxCell>
+                <mxCell id="nanoModels" value="Nano subset&#xa;gpt-5.4-nano&#xa;gpt-5-nano" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=13;" parent="1" vertex="1">
+                    <mxGeometry x="1360" y="205" width="180" height="100" as="geometry"/>
+                </mxCell>
+                <mxCell id="miniModels" value="Mini subset&#xa;gpt-5.4-mini&#xa;gpt-5-mini" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=13;" parent="1" vertex="1">
+                    <mxGeometry x="1360" y="405" width="180" height="100" as="geometry"/>
+                </mxCell>
+                <mxCell id="frontierModels" value="Frontier subset&#xa;gpt-5.5 / gpt-5.4&#xa;gpt-5" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=13;" parent="1" vertex="1">
+                    <mxGeometry x="1360" y="605" width="180" height="100" as="geometry"/>
+                </mxCell>
+                <mxCell id="modelNote" value="Each API request is routed independently.&#xa;Tool-calling turns can produce more than one model selection." style="text;html=1;align=left;fontSize=13;fontColor=#666666;" parent="1" vertex="1">
+                    <mxGeometry x="850" y="730" width="650" height="50" as="geometry"/>
+                </mxCell>
+                <mxCell id="e_buyer_triage" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;flowAnimation=1;strokeColor=#6c8ebf;strokeWidth=2;endArrow=block;" parent="1" source="buyer" target="triage" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e_triage_spec" value="spec" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;flowAnimation=1;strokeColor=#82b366;strokeWidth=2;endArrow=block;fontSize=12;" parent="1" source="triage" target="spec" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="421" y="255"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="e_triage_price" value="price" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;flowAnimation=1;strokeColor=#d79b00;strokeWidth=2;endArrow=block;fontSize=12;" parent="1" source="triage" target="price" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e_triage_scam" value="scam" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;flowAnimation=1;strokeColor=#b85450;strokeWidth=2;endArrow=block;fontSize=12;" parent="1" source="triage" target="scam" edge="1">
+                    <mxGeometry x="-0.4337" relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="418" y="655"/>
+                        </Array>
+                        <mxPoint as="offset"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="e_efficient_router" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;flowAnimation=1;strokeColor=#82b366;strokeWidth=2;endArrow=block;" parent="1" source="efficientAgents" target="efficientRouter" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e_price_router" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;flowAnimation=1;strokeColor=#d79b00;strokeWidth=2;endArrow=block;" parent="1" source="priceRequest" target="balancedRouter" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e_scam_router" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;flowAnimation=1;strokeColor=#b85450;strokeWidth=2;endArrow=block;" parent="1" source="scamRequest" target="frontierRouter" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e_router_nano" value="one model per request" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;flowAnimation=1;strokeColor=#82b366;strokeWidth=2;endArrow=block;fontSize=12;" parent="1" source="efficientRouter" target="nanoModels" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e_router_mini" value="one model per request" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;flowAnimation=1;strokeColor=#d79b00;strokeWidth=2;endArrow=block;fontSize=12;" parent="1" source="balancedRouter" target="miniModels" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e_router_frontier" value="one model per request" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;flowAnimation=1;strokeColor=#b85450;strokeWidth=2;endArrow=block;fontSize=12;" parent="1" source="frontierRouter" target="frontierModels" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+            </root>
+        </mxGraphModel>
+    </diagram>
+</mxfile>
